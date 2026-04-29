@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Hub</title>
+    <!-- Link to manifest for PWA -->
+    <link rel="manifest" href="manifest.json">
+    <!-- Theme color for browser address bar -->
+    <meta name="theme-color" content="#121212">
+    <!-- iOS support -->
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="apple-mobile-web-app-status-bar" content="#121212">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        header {
+            width: 100%;
+            padding: 20px;
+            background-color: #1e1e1e;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+        }
+        h2 {
+            margin: 0;
+            color: #4CAF50;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            width: 100%;
+            max-width: 500px;
+            padding: 0 20px;
+        }
+        .device-card {
+            background-color: #1e1e1e;
+            border-radius: 16px;
+            padding: 25px 15px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 140px;
+        }
+        .device-card h4 {
+            margin: 0 0 15px 0;
+            font-size: 15px;
+            color: #e0e0e0;
+        }
+        .toggle-btn {
+            background-color: #333;
+            color: #aaa;
+            border: 2px solid #444;
+            padding: 12px 0;
+            width: 80%;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .toggle-btn.active {
+            background-color: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+            box-shadow: 0 0 15px rgba(76, 175, 80, 0.4);
+        }
+        /* Install Button Banner */
+        #installBanner {
+            display: none;
+            width: 100%;
+            background-color: #2196F3;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            position: fixed;
+            bottom: 0;
+            z-index: 1000;
+            font-weight: bold;
+        }
+        #installBtn {
+            background-color: white;
+            color: #2196F3;
+            border: none;
+            padding: 8px 16px;
+            margin-left: 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h2>Control Hub</h2>
+    </header>
+
+    <div class="grid-container">
+        <div class="device-card">
+            <h4>Samsung Washer</h4>
+            <button class="toggle-btn" onclick="toggleDevice(this, 'samsung')">OFF</button>
+        </div>
+        <div class="device-card">
+            <h4>Atomberg Fan</h4>
+            <button class="toggle-btn" onclick="toggleDevice(this, 'atomberg')">OFF</button>
+        </div>
+        <div class="device-card">
+            <h4>Redmi TV</h4>
+            <button class="toggle-btn" onclick="toggleDevice(this, 'redmi')">OFF</button>
+        </div>
+        <div class="device-card">
+            <h4>Mi TV</h4>
+            <button class="toggle-btn" onclick="toggleDevice(this, 'mi')">OFF</button>
+        </div>
+        <div class="device-card">
+            <h4>Realme TV</h4>
+            <button class="toggle-btn" onclick="toggleDevice(this, 'realme')">OFF</button>
+        </div>
+        <div class="device-card">
+            <h4>Panasonic AC</h4>
+            <button class="toggle-btn" onclick="toggleDevice(this, 'panasonic')">OFF</button>
+        </div>
+    </div>
+
+    <!-- Install Banner for PWA -->
+    <div id="installBanner">
+        Install this App on your Home Screen 
+        <button id="installBtn">Install</button>
+    </div>
+
+    <script>
+        // Toggle Device Logic
+        function toggleDevice(btn, deviceId) {
+            if (btn.classList.contains('active')) {
+                btn.classList.remove('active');
+                btn.innerText = 'OFF';
+                // Trigger backend API to turn OFF
+            } else {
+                btn.classList.add('active');
+                btn.innerText = 'ON';
+                // Trigger backend API to turn ON
+            }
+            // Vibrate for physical feedback (mobile only)
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        }
+
+        // --- PWA SERVICE WORKER REGISTRATION ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker Registered!', reg))
+                    .catch(err => console.log('Service Worker Failed!', err));
+            });
+        }
+
+        // --- PWA INSTALL BUTTON LOGIC ---
+        let deferredPrompt;
+        const installBanner = document.getElementById('installBanner');
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent Chrome 67 and earlier from automatically showing the prompt
+            e.preventDefault();
+            // Stash the event so it can be triggered later.
+            deferredPrompt = e;
+            // Update UI to notify the user they can add to home screen
+            installBanner.style.display = 'block';
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt !== null) {
+                // Show the install prompt
+                deferredPrompt.prompt();
+                // Wait for the user to respond to the prompt
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('User accepted the install prompt');
+                }
+                // Hide the banner
+                installBanner.style.display = 'none';
+                deferredPrompt = null;
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            // Hide the app-provided install promotion
+            installBanner.style.display = 'none';
+            console.log('App was installed');
+        });
+    </script>
+</body>
+</html>
